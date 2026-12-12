@@ -15,7 +15,9 @@ TOKEN = os.getenv("BOT_TOKEN")
 SITE_URL = "https://blockdev.store"
 DOCS_URL = "https://blockdev.store"
 SUPPORT_URL = "https://t.me/BlockDev_support"
-ADMIN_ID = 123456789  # Впишите сюда ваш числовой Telegram ID
+
+# ВАЖНО: Замените 123456789 на ваш реальный ID (узнать в @userinfobot)
+ADMIN_ID =  7259365047   
 DB_FILE = "reports.json"
 
 logging.basicConfig(level=logging.INFO)
@@ -119,7 +121,7 @@ def get_rules_keyboard(page: int) -> InlineKeyboardMarkup:
     nav_row.append(InlineKeyboardButton(text=f"{page} / {total_pages}", callback_data="noop"))
     
     if page < total_pages:
-        # Возвращаем иконку телефона/смартфона на кнопку "Вперед"
+        # Иконка телефона на кнопке "Вперед"
         nav_row.append(InlineKeyboardButton(text="Вперед", callback_data=f"rules_page:{page + 1}", icon_custom_emoji_id="5931778537936657593"))
 
     return InlineKeyboardMarkup(inline_keyboard=[
@@ -229,31 +231,40 @@ async def process_bug_report(message: types.Message, state: FSMContext):
     user_id = str(message.from_user.id)
     ticket_id = db["next_id"]
     db["next_id"] += 1
+    
+    # Полный текст без обрезки
     description = message.text or message.caption or "[Медиафайл / Лог без текста]"
     db["reports"].setdefault(user_id, []).append({
         "id": ticket_id,
-        "text": description[:120],
+        "text": description, 
         "status": "На рассмотрении"
     })
     save_data(db)
     await state.clear()
 
+    # Отправка уведомления админу
     if ADMIN_ID != 123456789:
         try:
             username = f"@{message.from_user.username}" if message.from_user.username else f"ID {user_id}"
+            
+            # 1. Текст уведомления
             await bot.send_message(
                 ADMIN_ID,
-                f"Новый баг-репорт #{ticket_id}\nОт: {username} ({user_id})\n\n{description}"
+                f"🚨 <b>Новый баг-репорт #{ticket_id}</b>\n"
+                f"От: {username} (<code>{user_id}</code>)\n\n"
+                f"<b>Текст обращения:</b>\n{description}"
             )
-            if not message.text:
-                await message.copy_to(ADMIN_ID)
+            
+            # 2. Копируем оригинальное сообщение (с медиафайлами)
+            await message.copy_to(chat_id=ADMIN_ID)
+            
         except Exception as e:
             logging.error(f"Ошибка отправки админу: {e}")
 
     await message.answer(
-        '<tg-emoji emoji-id="5879585266426973039">✅</tg-emoji> <b>Обращение #' + str(ticket_id) + ' успешно создано!</b>\n\n'
-        'Статус: На рассмотрении\n'
-        'Вы можете отслеживать его в разделе «Мои обращения».',
+        f'<tg-emoji emoji-id="5879585266426973039">✅</tg-emoji> <b>Обращение #{ticket_id} успешно создано!</b>\n\n'
+        f'Статус: На рассмотрении\n'
+        f'Вы можете отслеживать его в разделе «Мои обращения».',
         reply_markup=get_back_keyboard("bugs")
     )
 
