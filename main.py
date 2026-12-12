@@ -95,7 +95,7 @@ def get_bugs_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(
             text="Мои обращения",
             callback_data="my_reports",
-            icon_custom_emoji_id="5825794181183836432"
+            icon_custom_emoji_id="5877597667231534929"
         )],
         [InlineKeyboardButton(
             text="← Главное меню",
@@ -206,7 +206,7 @@ async def process_bug_report(message: types.Message, state: FSMContext):
             logging.error(f"Не удалось отправить баг админу: {e}")
 
     await message.answer(
-        f"<b>Обращение #{ticket_id} успешно создано!</b>\n\n"
+        f'<tg-emoji emoji-id="5825794181183836432">✅</tg-emoji> <b>Обращение #{ticket_id} успешно создано!</b>\n\n'
         f"Статус: <b>На рассмотрении</b>\n"
         f"Вы можете отслеживать его в разделе «Мои обращения».",
         reply_markup=get_back_keyboard("bugs")
@@ -220,11 +220,11 @@ async def cb_my_reports(callback: types.CallbackQuery):
 
     if not user_tickets:
         text = (
-            f'<tg-emoji emoji-id="5825794181183836432">📋</tg-emoji> <b>Мои обращения</b>\n\n'
+            f'<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Мои обращения</b>\n\n'
             f"У вас пока нет активных обращений."
         )
     else:
-        lines = [f'<tg-emoji emoji-id="5825794181183836432">📋</tg-emoji> <b>Мои обращения:</b>\n']
+        lines = [f'<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Мои обращения:</b>\n']
         for t in user_tickets:
             lines.append(f"• <b>#{t['id']}</b> — {t['status']}\n  <i>{t['text']}</i>")
         text = "\n".join(lines)
