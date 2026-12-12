@@ -10,7 +10,7 @@ from aiogram.client.default import DefaultBotProperties
 # --- НАСТРОЙКИ ---
 TOKEN = os.getenv("BOT_TOKEN")
 SITE_URL = "https://blockdev.store"
-SUPPORT_URL = "https://t.me" + "BlockDev_support"
+SUPPORT_URL = "https://t.me/BlockDevStudio"
 
 bot = Bot(
     token=TOKEN,
