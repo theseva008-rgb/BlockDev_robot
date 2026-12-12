@@ -138,9 +138,10 @@ def get_buy_keyboard() -> InlineKeyboardMarkup:
 
 
 def get_bugs_keyboard() -> InlineKeyboardMarkup:
+    # Убраны icon_custom_emoji_id, чтобы не было ошибок у пользователей без Premium
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Сообщить о баге", callback_data="report_bug", icon_custom_emoji_id="5877530150345641603")],
-        [InlineKeyboardButton(text="Мои обращения", callback_data="my_reports", icon_custom_emoji_id="5877597667231534929")],
+        [InlineKeyboardButton(text="Сообщить о баге", callback_data="report_bug")],
+        [InlineKeyboardButton(text="Мои обращения", callback_data="my_reports")],
         [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main")]
     ])
 
@@ -248,7 +249,6 @@ async def process_bug_report(message: types.Message, state: FSMContext):
 
     if ADMIN_ID != 123456789:
         try:
-            # Если есть юзернейм — показываем его, если нет — делаем кликабельную ссылку на имя
             if message.from_user.username:
                 username = f"@{message.from_user.username}"
             else:
