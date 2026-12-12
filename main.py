@@ -113,7 +113,7 @@ def get_rules_keyboard(page: int) -> InlineKeyboardMarkup:
     total_pages = len(RULES_PAGES)
     nav_row = []
     if page > 1:
-        nav_row.append(InlineKeyboardButton(text="← Назад", callback_data=f"rules_page:{page - 1}"))
+        nav_row.append(InlineKeyboardButton(text="← Назад", callback_data=f"rules_page:{page - 1}", icon_custom_emoji_id="5931778537936657593"))
     nav_row.append(InlineKeyboardButton(text=f"{page} / {total_pages}", callback_data="noop"))
     if page < total_pages:
         nav_row.append(InlineKeyboardButton(text="Вперед", callback_data=f"rules_page:{page + 1}", icon_custom_emoji_id="5931778537936657593"))
@@ -121,14 +121,14 @@ def get_rules_keyboard(page: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         nav_row,
         [InlineKeyboardButton(text="Документы и соглашения", url=DOCS_URL, icon_custom_emoji_id="5877597667231534929")],
-        [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main")]
+        [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main", icon_custom_emoji_id="5931778537936657593")]
     ])
 
 
 def get_buy_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Перейти на сайт", url=SITE_URL, icon_custom_emoji_id="5879585266426973039")],
-        [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main")]
+        [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main", icon_custom_emoji_id="5931778537936657593")]
     ])
 
 
@@ -136,13 +136,13 @@ def get_bugs_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Сообщить о баге", callback_data="report_bug", icon_custom_emoji_id="5877530150345641603")],
         [InlineKeyboardButton(text="Мои обращения", callback_data="my_reports", icon_custom_emoji_id="5877597667231534929")],
-        [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main")]
+        [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main", icon_custom_emoji_id="5931778537936657593")]
     ])
 
 
 def get_back_keyboard(callback_data: str = "back_to_main") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="← Назад", callback_data=callback_data)]
+        [InlineKeyboardButton(text="← Назад", callback_data=callback_data, icon_custom_emoji_id="5931778537936657593")]
     ])
 
 
@@ -186,10 +186,10 @@ async def cb_rules_page(callback: types.CallbackQuery):
 @dp.callback_query(F.data == "buy_build")
 async def cb_buy_build(callback: types.CallbackQuery):
     text = (
-        '🌐 Оплата теперь на сайте\n\n'
+        '<tg-emoji emoji-id="5879585266426973039">🌐</tg-emoji> <b>Оплата теперь на сайте</b>\n\n'
         'В связи с правилами Telegram мы перенесли все оплаты на сайт BlockDev.\n\n'
-        '💳 Любая оплата доступна только на сайте.\n'
-        '📲 Перейдите на blockdev.store и войдите через этот Telegram-аккаунт.\n\n'
+        '<tg-emoji emoji-id="5927169041595634481">💳</tg-emoji> Любая оплата доступна только на сайте.\n'
+        '<tg-emoji emoji-id="5931778537936657593">📲</tg-emoji> Перейдите на blockdev.store и войдите через этот Telegram-аккаунт.\n\n'
         'После оплаты покупка появится в вашем профиле.'
     )
     await callback.message.edit_text(text=text, reply_markup=get_buy_keyboard())
@@ -200,7 +200,7 @@ async def cb_buy_build(callback: types.CallbackQuery):
 async def cb_bugs(callback: types.CallbackQuery, state: FSMContext):
     await state.clear()
     text = (
-        '🔧 Баги и исправления · BlockDev\n\n'
+        '<tg-emoji emoji-id="5956561916573782596">🔧</tg-emoji> <b>Баги и исправления · BlockDev</b>\n\n'
         'Нашли ошибку? Опишите её здесь и приложите скриншот, видео или лог. '
         'Обращение получит номер, а его статус можно будет проверить в любое время.\n\n'
         'Укажите, как повторить ошибку, что ожидали и что произошло. Пожалуйста, не присылайте пароли и токены.'
@@ -213,7 +213,7 @@ async def cb_bugs(callback: types.CallbackQuery, state: FSMContext):
 async def cb_report_bug(callback: types.CallbackQuery, state: FSMContext):
     await state.set_state(BugReportState.waiting_for_report)
     text = (
-        '➕ Новое обращение · BlockDev\n\n'
+        '<tg-emoji emoji-id="5877530150345641603">➕</tg-emoji> <b>Новое обращение · BlockDev</b>\n\n'
         'Опишите проблему одним сообщением (можно прикрепить скриншот, видео или файл лога):'
     )
     await callback.message.edit_text(text=text, reply_markup=get_back_keyboard("bugs"))
@@ -247,9 +247,9 @@ async def process_bug_report(message: types.Message, state: FSMContext):
             logging.error(f"Ошибка отправки админу: {e}")
 
     await message.answer(
-        f'✅ Обращение #{ticket_id} успешно создано!\n\n'
-        f'Статус: На рассмотрении\n'
-        f'Вы можете отслеживать его в разделе «Мои обращения».',
+        '<tg-emoji emoji-id="5879585266426973039">✅</tg-emoji> <b>Обращение #' + str(ticket_id) + ' успешно создано!</b>\n\n'
+        'Статус: На рассмотрении\n'
+        'Вы можете отслеживать его в разделе «Мои обращения».',
         reply_markup=get_back_keyboard("bugs")
     )
 
@@ -259,9 +259,12 @@ async def cb_my_reports(callback: types.CallbackQuery):
     user_id = str(callback.from_user.id)
     user_tickets = db["reports"].get(user_id, [])
     if not user_tickets:
-        text = '📋 Мои обращения\n\nУ вас пока нет активных обращений.'
+        text = (
+            '<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Мои обращения</b>\n\n'
+            'У вас пока нет активных обращений.'
+        )
     else:
-        lines = ['📋 Мои обращения:\n']
+        lines = ['<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Мои обращения:</b>\n']
         for t in user_tickets:
             lines.append(f"• #{t['id']} — {t['status']}\n  {t['text']}")
         text = "\n".join(lines)
@@ -273,8 +276,8 @@ async def cb_my_reports(callback: types.CallbackQuery):
 async def cb_profile(callback: types.CallbackQuery):
     user = callback.from_user
     text = (
-        f"👤 Ваш профиль\n\n"
-        f"🆔 ID: {user.id}\n"
+        f"👤 <b>Ваш профиль</b>\n\n"
+        f"🆔 ID: <code>{user.id}</code>\n"
         f"📦 Купленных сборок: 0\n"
         f"🌐 Привязанный IP: Не указан"
     )
