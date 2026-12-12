@@ -9,7 +9,8 @@ from aiogram.client.default import DefaultBotProperties
 
 # --- НАСТРОЙКИ ---
 TOKEN = os.getenv("BOT_TOKEN")
-SUPPORT_URL = "https://t.me"  # Замените на ваш реальный юзернейм поддержки (только английские буквы!)
+SITE_URL = "https://blockdev.store"
+SUPPORT_URL = "https://t.me"  # Укажите ваш реальный юзернейм поддержки
 
 bot = Bot(
     token=TOKEN,
@@ -47,17 +48,31 @@ def get_main_keyboard() -> InlineKeyboardMarkup:
         )]
     ])
 
-# Кнопка "Назад в меню"
-def get_back_keyboard() -> InlineKeyboardMarkup:
+# Клавиатура для раздела "Купить сборку"
+def get_buy_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="⬅️ Назад", callback_data="back_to_main")]
+        [InlineKeyboardButton(
+            text="Перейти на сайт",
+            url=SITE_URL,
+            icon_custom_emoji_id="5879585266426973039"
+        )],
+        [InlineKeyboardButton(
+            text="← Главное меню",
+            callback_data="back_to_main"
+        )]
     ])
 
-# Текст главного меню с вашими кастомными эмодзи
+# Кнопка "Главное меню" для остальных разделов
+def get_back_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main")]
+    ])
+
+# Текст главного меню (BlockDev)
 def get_main_text(first_name: str) -> str:
     return (
         f'<tg-emoji emoji-id="5994750571041525522">👋</tg-emoji> <b>Привет, {first_name}!</b>\n\n'
-        f"Добро пожаловать в сервис выдачи сборок <b>BruhStudio</b>.\n"
+        f"Добро пожаловать в сервис выдачи сборок <b>BlockDev</b>.\n"
         f"Здесь вы можете приобрести сборку сервера, получить купленный архив и управлять привязкой IP-адресов.\n\n"
         f'<tg-emoji emoji-id="5931778537936657593">📲</tg-emoji> <b>Выберите действие:</b>'
     )
@@ -84,9 +99,16 @@ async def cb_back_to_main(callback: types.CallbackQuery):
 # Раздел: Купить сборку
 @dp.callback_query(F.data == "buy_build")
 async def cb_buy_build(callback: types.CallbackQuery):
+    text = (
+        f'<tg-emoji emoji-id="5879585266426973039">🌐</tg-emoji> <b>Оплата теперь на сайте</b>\n\n'
+        f"В связи с правилами Telegram мы перенесли все оплаты на сайт <b>BlockDev</b>.\n\n"
+        f'<tg-emoji emoji-id="5927169041595634481">💳</tg-emoji> Любая оплата доступна только на сайте.\n'
+        f'<tg-emoji emoji-id="5931778537936657593">📲</tg-emoji> Перейдите на <a href="{SITE_URL}">blockdev.store</a> и войдите через этот Telegram-аккаунт.\n\n'
+        f"<i>После оплаты покупка появится в вашем профиле.</i>"
+    )
     await callback.message.edit_text(
-        text="💳 <b>Каталог сборок BruhStudio</b>\n\nВыберите нужную сборку из списка ниже (раздел в разработке).",
-        reply_markup=get_back_keyboard()
+        text=text,
+        reply_markup=get_buy_keyboard()
     )
     await callback.answer()
 
@@ -107,7 +129,7 @@ async def cb_profile(callback: types.CallbackQuery):
 @dp.callback_query(F.data == "rules")
 async def cb_rules(callback: types.CallbackQuery):
     text = (
-        "📋 <b>Правила сервиса BruhStudio</b>\n\n"
+        "📋 <b>Правила сервиса BlockDev</b>\n\n"
         "1. Запрещена перепродажа и слив купленных сборок.\n"
         "2. Привязка осуществляется строго на 1 IP-адрес сервера.\n"
         "3. Возврат средств после выдачи архива не производится."
@@ -133,4 +155,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
