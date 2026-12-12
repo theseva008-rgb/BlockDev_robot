@@ -17,7 +17,7 @@ DOCS_URL = "https://blockdev.store"
 SUPPORT_URL = "https://t.me/BlockDev_support"
 
 # ВАЖНО: Замените 123456789 на ваш реальный ID (узнать в @userinfobot)
-ADMIN_ID =  7259365047   
+ADMIN_ID = 7259365047  
 DB_FILE = "reports.json"
 
 logging.basicConfig(level=logging.INFO)
@@ -121,7 +121,6 @@ def get_rules_keyboard(page: int) -> InlineKeyboardMarkup:
     nav_row.append(InlineKeyboardButton(text=f"{page} / {total_pages}", callback_data="noop"))
     
     if page < total_pages:
-        # Иконка телефона на кнопке "Вперед"
         nav_row.append(InlineKeyboardButton(text="Вперед", callback_data=f"rules_page:{page + 1}", icon_custom_emoji_id="5931778537936657593"))
 
     return InlineKeyboardMarkup(inline_keyboard=[
@@ -149,6 +148,11 @@ def get_bugs_keyboard() -> InlineKeyboardMarkup:
 def get_back_keyboard(callback_data: str = "back_to_main") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="← Назад", callback_data=callback_data)]
+    ])
+
+def get_admin_report_keyboard(ticket_id: int, user_id: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="👁 Отметить как просмотренное", callback_data=f"mark_viewed:{ticket_id}:{user_id}")]
     ])
 
 
@@ -232,7 +236,6 @@ async def process_bug_report(message: types.Message, state: FSMContext):
     ticket_id = db["next_id"]
     db["next_id"] += 1
     
-    # Полный текст без обрезки
     description = message.text or message.caption or "[Медиафайл / Лог без текста]"
     db["reports"].setdefault(user_id, []).append({
         "id": ticket_id,
@@ -242,20 +245,17 @@ async def process_bug_report(message: types.Message, state: FSMContext):
     save_data(db)
     await state.clear()
 
-    # Отправка уведомления админу
     if ADMIN_ID != 123456789:
         try:
             username = f"@{message.from_user.username}" if message.from_user.username else f"ID {user_id}"
             
-            # 1. Текст уведомления
             await bot.send_message(
                 ADMIN_ID,
                 f"🚨 <b>Новый баг-репорт #{ticket_id}</b>\n"
                 f"От: {username} (<code>{user_id}</code>)\n\n"
-                f"<b>Текст обращения:</b>\n{description}"
+                f"<b>Текст обращения:</b>\n{description}",
+                reply_markup=get_admin_report_keyboard(ticket_id, user_id)
             )
-            
-            # 2. Копируем оригинальное сообщение (с медиафайлами)
             await message.copy_to(chat_id=ADMIN_ID)
             
         except Exception as e:
@@ -298,6 +298,30 @@ async def cb_profile(callback: types.CallbackQuery):
     )
     await callback.message.edit_text(text=text, reply_markup=get_back_keyboard("back_to_main"))
     await callback.answer()
+
+
+@dp.callback_query(F.data.startswith("mark_viewed:"))
+async def cb_mark_viewed(callback: types.CallbackQuery):
+    _, ticket_id_str, user_id = callback.data.split(":")
+    ticket_id = int(ticket_id_str)
+
+    user_tickets = db["reports"].get(user_id, [])
+    found = False
+    for t in user_tickets:
+        if t["id"] == ticket_id:
+            t["status"] = "Просмотрено"
+            found = True
+            break
+            
+    if found:
+        save_data(db)
+        await callback.message.edit_text(
+            text=callback.message.html_text + "\n\n<b>✅ Статус обновлен: Просмотрено</b>",
+            reply_markup=None
+        )
+        await callback.answer("Статус обращения изменен на «Просмотрено»!")
+    else:
+        await callback.answer("Обращение не найдено в базе.", show_alert=True)
 
 
 async def main():
