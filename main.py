@@ -112,12 +112,15 @@ def get_main_keyboard() -> InlineKeyboardMarkup:
 def get_rules_keyboard(page: int) -> InlineKeyboardMarkup:
     total_pages = len(RULES_PAGES)
     nav_row = []
+    
     if page > 1:
-        # Убрал иконку телефона, оставил просто стрелку
         nav_row.append(InlineKeyboardButton(text="← Назад", callback_data=f"rules_page:{page - 1}"))
+        
     nav_row.append(InlineKeyboardButton(text=f"{page} / {total_pages}", callback_data="noop"))
+    
     if page < total_pages:
-        nav_row.append(InlineKeyboardButton(text="Вперед →", callback_data=f"rules_page:{page + 1}"))
+        # Возвращаем иконку телефона/смартфона на кнопку "Вперед"
+        nav_row.append(InlineKeyboardButton(text="Вперед", callback_data=f"rules_page:{page + 1}", icon_custom_emoji_id="5931778537936657593"))
 
     return InlineKeyboardMarkup(inline_keyboard=[
         nav_row,
@@ -201,7 +204,7 @@ async def cb_buy_build(callback: types.CallbackQuery):
 async def cb_bugs(callback: types.CallbackQuery, state: FSMContext):
     await state.clear()
     text = (
-        '<tg-emoji emoji-id="5956561916573782596">🔧</tg-emoji> <b>Баги и исправления · BruhStudio</b>\n\n'
+        '<tg-emoji emoji-id="5956561916573782596">🔧</tg-emoji> <b>Баги и исправления · BlockDev</b>\n\n'
         'Нашли ошибку? Опишите её здесь и приложите скриншот, видео или лог. '
         'Обращение получит номер, а его статус можно будет проверить в любое время.\n\n'
         '<blockquote>Укажите, как повторить ошибку, что ожидали и что произошло. Пожалуйста, не присылайте пароли и токены.</blockquote>'
@@ -214,7 +217,7 @@ async def cb_bugs(callback: types.CallbackQuery, state: FSMContext):
 async def cb_report_bug(callback: types.CallbackQuery, state: FSMContext):
     await state.set_state(BugReportState.waiting_for_report)
     text = (
-        '<tg-emoji emoji-id="5877530150345641603">➕</tg-emoji> <b>Новое обращение · BruhStudio</b>\n\n'
+        '<tg-emoji emoji-id="5877530150345641603">➕</tg-emoji> <b>Новое обращение · BlockDev</b>\n\n'
         'Опишите проблему одним сообщением (можно прикрепить скриншот, видео или файл лога):'
     )
     await callback.message.edit_text(text=text, reply_markup=get_back_keyboard("bugs"))
