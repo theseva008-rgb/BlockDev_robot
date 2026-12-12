@@ -6,11 +6,14 @@ from aiogram.filters import CommandStart
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 
 # --- НАСТРОЙКИ ---
 TOKEN = os.getenv("BOT_TOKEN")
 SITE_URL = "https://blockdev.store"
 SUPPORT_URL = "https://t.me/BlockDev_support"
+ADMIN_ID = 123456789  # Впишите сюда ваш числовой Telegram ID (узнать в @userinfobot)
 
 bot = Bot(
     token=TOKEN,
@@ -18,7 +21,14 @@ bot = Bot(
 )
 dp = Dispatcher()
 
-# Главная клавиатура с вашими кастомными иконками
+# Хранилище обращений в памяти
+bug_reports = {}
+next_ticket_id = 1001
+
+class BugReportState(StatesGroup):
+    waiting_for_report = State()
+
+# --- КЛАВИАТУРЫ ---
 def get_main_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(
@@ -48,7 +58,6 @@ def get_main_keyboard() -> InlineKeyboardMarkup:
         )]
     ])
 
-# Клавиатура для раздела "Купить сборку"
 def get_buy_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(
@@ -62,13 +71,29 @@ def get_buy_keyboard() -> InlineKeyboardMarkup:
         )]
     ])
 
-# Кнопка "Главное меню" для остальных разделов
-def get_back_keyboard() -> InlineKeyboardMarkup:
+def get_bugs_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="← Главное меню", callback_data="back_to_main")]
+        [InlineKeyboardButton(
+            text="Сообщить о баге",
+            callback_data="report_bug",
+            icon_custom_emoji_id="5877530150345641603"
+        )],
+        [InlineKeyboardButton(
+            text="Мои обращения",
+            callback_data="my_reports",
+            icon_custom_emoji_id="5877597667231534929"
+        )],
+        [InlineKeyboardButton(
+            text="← Главное меню",
+            callback_data="back_to_main"
+        )]
     ])
 
-# Текст главного меню (BlockDev)
+def get_back_keyboard(callback_data: str = "back_to_main") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="← Назад", callback_data=callback_data)]
+    ])
+
 def get_main_text(first_name: str) -> str:
     return (
         f'<tg-emoji emoji-id="5994750571041525522">👋</tg-emoji> <b>Привет, {first_name}!</b>\n\n'
@@ -77,18 +102,19 @@ def get_main_text(first_name: str) -> str:
         f'<tg-emoji emoji-id="5931778537936657593">📲</tg-emoji> <b>Выберите действие:</b>'
     )
 
-# Команда /start
+# --- ОБРАБОТЧИКИ ---
 @dp.message(CommandStart())
-async def cmd_start(message: types.Message):
+async def cmd_start(message: types.Message, state: FSMContext):
+    await state.clear()
     user_name = message.from_user.first_name or "Пользователь"
     await message.answer(
         text=get_main_text(user_name),
         reply_markup=get_main_keyboard()
     )
 
-# Возврат в главное меню
 @dp.callback_query(F.data == "back_to_main")
-async def cb_back_to_main(callback: types.CallbackQuery):
+async def cb_back_to_main(callback: types.CallbackQuery, state: FSMContext):
+    await state.clear()
     user_name = callback.from_user.first_name or "Пользователь"
     await callback.message.edit_text(
         text=get_main_text(user_name),
@@ -106,10 +132,90 @@ async def cb_buy_build(callback: types.CallbackQuery):
         f'<tg-emoji emoji-id="5931778537936657593">📲</tg-emoji> Перейдите на <a href="{SITE_URL}">blockdev.store</a> и войдите через этот Telegram-аккаунт.\n\n'
         f"<i>После оплаты покупка появится в вашем профиле.</i>"
     )
-    await callback.message.edit_text(
-        text=text,
-        reply_markup=get_buy_keyboard()
+    await callback.message.edit_text(text=text, reply_markup=get_buy_keyboard())
+    await callback.answer()
+
+# Раздел: Баги и исправления
+@dp.callback_query(F.data == "bugs")
+async def cb_bugs(callback: types.CallbackQuery, state: FSMContext):
+    await state.clear()
+    text = (
+        f'<tg-emoji emoji-id="5988023995125993550">🔧</tg-emoji> <b>Баги и исправления · BlockDev</b>\n\n'
+        f"Нашли ошибку? Опишите её здесь и приложите скриншот, видео или лог. "
+        f"Обращение получит номер, а его статус можно будет проверить в любое время.\n\n"
+        f"<blockquote>Укажите, как повторить ошибку, что ожидали и что произошло. Пожалуйста, не присылайте пароли и токены.</blockquote>"
     )
+    await callback.message.edit_text(text=text, reply_markup=get_bugs_keyboard())
+    await callback.answer()
+
+# Нажатие "Сообщить о баге"
+@dp.callback_query(F.data == "report_bug")
+async def cb_report_bug(callback: types.CallbackQuery, state: FSMContext):
+    await state.set_state(BugReportState.waiting_for_report)
+    text = (
+        f'<tg-emoji emoji-id="5877530150345641603">➕</tg-emoji> <b>Новое обращение · BlockDev</b>\n\n'
+        f"Опишите проблему одним сообщением (можно прикрепить скриншот, видео или файл лога):"
+    )
+    await callback.message.edit_text(text=text, reply_markup=get_back_keyboard("bugs"))
+    await callback.answer()
+
+# Прием текста/медиа баг-репорта от пользователя
+@dp.message(BugReportState.waiting_for_report)
+async def process_bug_report(message: types.Message, state: FSMContext):
+    global next_ticket_id
+    user_id = message.from_user.id
+    ticket_id = next_ticket_id
+    next_ticket_id += 1
+
+    description = message.text or message.caption or "[Медиафайл / Лог без текста]"
+    bug_reports.setdefault(user_id, []).append({
+        "id": ticket_id,
+        "text": description[:120],
+        "status": "🟡 На рассмотрении"
+    })
+
+    await state.clear()
+
+    # Уведомление админу
+    if ADMIN_ID != 123456789:
+        try:
+            username = f"@{message.from_user.username}" if message.from_user.username else f"ID {user_id}"
+            await bot.send_message(
+                ADMIN_ID,
+                f"🐞 <b>Новый баг-репорт #{ticket_id}</b>\n"
+                f"От: {username} (<code>{user_id}</code>)\n\n"
+                f"<blockquote>{description}</blockquote>"
+            )
+            if not message.text:
+                await message.copy_to(ADMIN_ID)
+        except Exception as e:
+            logging.error(f"Не удалось отправить баг админу: {e}")
+
+    await message.answer(
+        f"✅ <b>Обращение #{ticket_id} успешно создано!</b>\n\n"
+        f"Статус: <b>🟡 На рассмотрении</b>\n"
+        f"Вы можете отслеживать его в разделе «Мои обращения».",
+        reply_markup=get_back_keyboard("bugs")
+    )
+
+# Раздел: Мои обращения
+@dp.callback_query(F.data == "my_reports")
+async def cb_my_reports(callback: types.CallbackQuery):
+    user_id = callback.from_user.id
+    user_tickets = bug_reports.get(user_id, [])
+
+    if not user_tickets:
+        text = (
+            f'<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Мои обращения</b>\n\n'
+            f"У вас пока нет активных обращений."
+        )
+    else:
+        lines = [f'<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Мои обращения:</b>\n']
+        for t in user_tickets:
+            lines.append(f"• <b>#{t['id']}</b> — {t['status']}\n  <i>{t['text']}</i>")
+        text = "\n".join(lines)
+
+    await callback.message.edit_text(text=text, reply_markup=get_back_keyboard("bugs"))
     await callback.answer()
 
 # Раздел: Профиль
@@ -122,7 +228,7 @@ async def cb_profile(callback: types.CallbackQuery):
         f"📦 Купленных сборок: <b>0</b>\n"
         f"🌐 Привязанный IP: <b>Не указан</b>"
     )
-    await callback.message.edit_text(text=text, reply_markup=get_back_keyboard())
+    await callback.message.edit_text(text=text, reply_markup=get_back_keyboard("back_to_main"))
     await callback.answer()
 
 # Раздел: Правила
@@ -134,19 +240,7 @@ async def cb_rules(callback: types.CallbackQuery):
         "2. Привязка осуществляется строго на 1 IP-адрес сервера.\n"
         "3. Возврат средств после выдачи архива не производится."
     )
-    await callback.message.edit_text(text=text, reply_markup=get_back_keyboard())
-    await callback.answer()
-
-# Раздел: Баги и исправления
-@dp.callback_query(F.data == "bugs")
-async def cb_bugs(callback: types.CallbackQuery):
-    text = (
-        "🔧 <b>Баги и исправления</b>\n\n"
-        "Актуальная версия сборки: <b>v1.0</b>\n"
-        "• Исправлены мелкие недочеты в конфигурации.\n"
-        "• Оптимизирована работа плагинов."
-    )
-    await callback.message.edit_text(text=text, reply_markup=get_back_keyboard())
+    await callback.message.edit_text(text=text, reply_markup=get_back_keyboard("back_to_main"))
     await callback.answer()
 
 async def main():
