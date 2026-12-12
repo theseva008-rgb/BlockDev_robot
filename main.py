@@ -13,7 +13,7 @@ from aiogram.fsm.state import State, StatesGroup
 # --- НАСТРОЙКИ ---
 TOKEN = os.getenv("BOT_TOKEN")
 SITE_URL = "https://blockdev.store"
-SUPPORT_URL = "https://t.me"
+SUPPORT_URL = "https://t.me/BlockDev_support"
 ADMIN_ID = 123456789  # Впишите сюда ваш числовой Telegram ID (узнать в @userinfobot)
 DB_FILE = "reports.json"
 
