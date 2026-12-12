@@ -248,7 +248,11 @@ async def process_bug_report(message: types.Message, state: FSMContext):
 
     if ADMIN_ID != 123456789:
         try:
-            username = f"@{message.from_user.username}" if message.from_user.username else "Скрыт"
+            # Если есть юзернейм — показываем его, если нет — делаем кликабельную ссылку на имя
+            if message.from_user.username:
+                username = f"@{message.from_user.username}"
+            else:
+                username = f'<a href="tg://user?id={user_id}">{message.from_user.first_name}</a>'
             
             admin_text = (
                 f'<tg-emoji emoji-id="5956561916573782596">🔧</tg-emoji> <b>Новое обращение #{ticket_id}</b>\n\n'
