@@ -1,4 +1,5 @@
 import os
+import json
 import asyncio
 import logging
 from aiogram import Bot, Dispatcher, types, F
@@ -12,8 +13,9 @@ from aiogram.fsm.state import State, StatesGroup
 # --- НАСТРОЙКИ ---
 TOKEN = os.getenv("BOT_TOKEN")
 SITE_URL = "https://blockdev.store"
-SUPPORT_URL = "https://t.me/BlockDev_support"
+SUPPORT_URL = "https://t.me"
 ADMIN_ID = 123456789  # Впишите сюда ваш числовой Telegram ID (узнать в @userinfobot)
+DB_FILE = "reports.json"
 
 bot = Bot(
     token=TOKEN,
@@ -21,9 +23,21 @@ bot = Bot(
 )
 dp = Dispatcher()
 
-# Хранилище обращений в памяти
-bug_reports = {}
-next_ticket_id = 1001
+# --- СОХРАНЕНИЕ И ЗАГРУЗКА ОБРАЩЕНИЙ ---
+def load_data():
+    if os.path.exists(DB_FILE):
+        try:
+            with open(DB_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"reports": {}, "next_id": 1}
+
+def save_data(data):
+    with open(DB_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+db = load_data()
 
 class BugReportState(StatesGroup):
     waiting_for_report = State()
@@ -81,7 +95,7 @@ def get_bugs_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(
             text="Мои обращения",
             callback_data="my_reports",
-            icon_custom_emoji_id="5877597667231534929"
+            icon_custom_emoji_id="5825794181183836432"
         )],
         [InlineKeyboardButton(
             text="← Главное меню",
@@ -162,17 +176,17 @@ async def cb_report_bug(callback: types.CallbackQuery, state: FSMContext):
 # Прием текста/медиа баг-репорта от пользователя
 @dp.message(BugReportState.waiting_for_report)
 async def process_bug_report(message: types.Message, state: FSMContext):
-    global next_ticket_id
-    user_id = message.from_user.id
-    ticket_id = next_ticket_id
-    next_ticket_id += 1
+    user_id = str(message.from_user.id)
+    ticket_id = db["next_id"]
+    db["next_id"] += 1
 
     description = message.text or message.caption or "[Медиафайл / Лог без текста]"
-    bug_reports.setdefault(user_id, []).append({
+    db["reports"].setdefault(user_id, []).append({
         "id": ticket_id,
         "text": description[:120],
-        "status": "🟡 На рассмотрении"
+        "status": "На рассмотрении"
     })
+    save_data(db)
 
     await state.clear()
 
@@ -182,7 +196,7 @@ async def process_bug_report(message: types.Message, state: FSMContext):
             username = f"@{message.from_user.username}" if message.from_user.username else f"ID {user_id}"
             await bot.send_message(
                 ADMIN_ID,
-                f"🐞 <b>Новый баг-репорт #{ticket_id}</b>\n"
+                f"<b>Новый баг-репорт #{ticket_id}</b>\n"
                 f"От: {username} (<code>{user_id}</code>)\n\n"
                 f"<blockquote>{description}</blockquote>"
             )
@@ -192,8 +206,8 @@ async def process_bug_report(message: types.Message, state: FSMContext):
             logging.error(f"Не удалось отправить баг админу: {e}")
 
     await message.answer(
-        f"✅ <b>Обращение #{ticket_id} успешно создано!</b>\n\n"
-        f"Статус: <b>🟡 На рассмотрении</b>\n"
+        f"<b>Обращение #{ticket_id} успешно создано!</b>\n\n"
+        f"Статус: <b>На рассмотрении</b>\n"
         f"Вы можете отслеживать его в разделе «Мои обращения».",
         reply_markup=get_back_keyboard("bugs")
     )
@@ -201,16 +215,16 @@ async def process_bug_report(message: types.Message, state: FSMContext):
 # Раздел: Мои обращения
 @dp.callback_query(F.data == "my_reports")
 async def cb_my_reports(callback: types.CallbackQuery):
-    user_id = callback.from_user.id
-    user_tickets = bug_reports.get(user_id, [])
+    user_id = str(callback.from_user.id)
+    user_tickets = db["reports"].get(user_id, [])
 
     if not user_tickets:
         text = (
-            f'<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Мои обращения</b>\n\n'
+            f'<tg-emoji emoji-id="5825794181183836432">📋</tg-emoji> <b>Мои обращения</b>\n\n'
             f"У вас пока нет активных обращений."
         )
     else:
-        lines = [f'<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Мои обращения:</b>\n']
+        lines = [f'<tg-emoji emoji-id="5825794181183836432">📋</tg-emoji> <b>Мои обращения:</b>\n']
         for t in user_tickets:
             lines.append(f"• <b>#{t['id']}</b> — {t['status']}\n  <i>{t['text']}</i>")
         text = "\n".join(lines)
