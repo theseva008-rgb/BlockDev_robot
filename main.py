@@ -1,3 +1,4 @@
+import os
 import asyncio
 import logging
 from aiogram import Bot, Dispatcher, types, F
@@ -8,7 +9,7 @@ from aiogram.client.default import DefaultBotProperties
 
 # --- НАСТРОЙКИ ---
 TOKEN = os.getenv("BOT_TOKEN")
-SUPPORT_URL = "@BlockDev_support"  # Ссылка на аккаунт или чат тех. поддержки
+SUPPORT_URL = "https://t.me"  # Замените на ваш реальный юзернейм поддержки (только английские буквы!)
 
 bot = Bot(
     token=TOKEN,
@@ -132,3 +133,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
