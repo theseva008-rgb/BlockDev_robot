@@ -150,9 +150,10 @@ def get_back_keyboard(callback_data: str = "back_to_main") -> InlineKeyboardMark
         [InlineKeyboardButton(text="← Назад", callback_data=callback_data)]
     ])
 
+
 def get_admin_report_keyboard(ticket_id: int, user_id: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="👁 Отметить как просмотренное", callback_data=f"mark_viewed:{ticket_id}:{user_id}")]
+        [InlineKeyboardButton(text="Отметить как просмотренное", callback_data=f"mark_viewed:{ticket_id}:{user_id}", icon_custom_emoji_id="5879585266426973039")]
     ])
 
 
@@ -247,16 +248,23 @@ async def process_bug_report(message: types.Message, state: FSMContext):
 
     if ADMIN_ID != 123456789:
         try:
-            username = f"@{message.from_user.username}" if message.from_user.username else f"ID {user_id}"
+            username = f"@{message.from_user.username}" if message.from_user.username else "Скрыт"
+            
+            admin_text = (
+                f'<tg-emoji emoji-id="5956561916573782596">🔧</tg-emoji> <b>Новое обращение #{ticket_id}</b>\n\n'
+                f'<tg-emoji emoji-id="5877396173135811032">💬</tg-emoji> <b>От пользователя:</b> {username}\n'
+                f'<tg-emoji emoji-id="5920344347152224466">👤</tg-emoji> <b>ID:</b> <code>{user_id}</code>\n\n'
+                f'<tg-emoji emoji-id="5877597667231534929">📋</tg-emoji> <b>Текст обращения:</b>\n'
+                f'<blockquote>{description}</blockquote>'
+            )
             
             await bot.send_message(
                 ADMIN_ID,
-                f"🚨 <b>Новый баг-репорт #{ticket_id}</b>\n"
-                f"От: {username} (<code>{user_id}</code>)\n\n"
-                f"<b>Текст обращения:</b>\n{description}",
+                admin_text,
                 reply_markup=get_admin_report_keyboard(ticket_id, user_id)
             )
-            await message.copy_to(chat_id=ADMIN_ID)
+            if not message.text:
+                await message.copy_to(chat_id=ADMIN_ID)
             
         except Exception as e:
             logging.error(f"Ошибка отправки админу: {e}")
@@ -316,10 +324,10 @@ async def cb_mark_viewed(callback: types.CallbackQuery):
     if found:
         save_data(db)
         await callback.message.edit_text(
-            text=callback.message.html_text + "\n\n<b>✅ Статус обновлен: Просмотрено</b>",
+            text=callback.message.html_text + '\n\n<tg-emoji emoji-id="5879585266426973039">✅</tg-emoji> <b>Статус обновлен: Просмотрено</b>',
             reply_markup=None
         )
-        await callback.answer("Статус обращения изменен на «Просмотрено»!")
+        await callback.answer("Статус обращения изменен на «Просмотрено»!", show_alert=True)
     else:
         await callback.answer("Обращение не найдено в базе.", show_alert=True)
 
